@@ -1,0 +1,133 @@
+version: '3.8'
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.1
+    container_name: oms-elasticsearch
+    environment:
+      - node.name=oms-elasticsearch
+      - cluster.name=oms-docker-cluster
+      - discovery.type=single-node
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - xpack.security.enabled=false
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+    networks:
+      - oms-network
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.1
+    container_name: oms-kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://oms-elasticsearch:9200
+    networks:
+      - oms-network
+    depends_on:
+      - elasticsearch
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: oms-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: oms_db
+    ports:
+      - "5432:5432"
+    networks:
+      - oms-network
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: oms-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - oms-network
+
+  offer_service:
+    build: ./services/offer_service
+    container_name: oms-offer-service
+    ports:
+      - "8001:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:password@postgres:5432/oms_db
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - oms-network
+
+  purchase_service:
+    build: ./services/purchase_service
+    container_name: oms-purchase-service
+    ports:
+      - "8002:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:password@postgres:5432/oms_db
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - oms-network
+
+  transport_service:
+    build: ./services/transport_service
+    container_name: oms-transport-service
+    ports:
+      - "8003:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:password@postgres:5432/oms_db
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - oms-network
+
+  search_service:
+    build: ./services/search_service
+    container_name: oms-search-service
+    ports:
+      - "8004:8000"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - elasticsearch
+      - rabbitmq
+    networks:
+      - oms-network
+
+  frontend:
+    build: ./frontend
+    container_name: oms-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - oms-network
+
+networks:
+  oms-network:
+    driver: bridge
+
+volumes:
+  es_data:
+  pg_data:

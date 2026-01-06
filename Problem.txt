@@ -1,0 +1,136 @@
+Centralized Search Platform 
+Problem Statement 
+An enterprise automotive marketplace has multiple user types, Sellers, Buyers, 
+Carriers, and Agents, each interacting with different portals and numerous pages. 
+Currently, each page maintains its own Search API tailored to specific data and use 
+cases. This fragmented approach increases development effort, leads to inconsistent 
+user experiences, and results in duplicated maintenance as the platform scales. 
+Your challenge is to create a Centralized Search API that serves as a unified, scalable, 
+and secure search interface across all portals, similar to a Salesforce-style universal 
+search. This solution will replace the need to build individual search APIs for every 
+feature or page. 
+Business Domain 
+User Types and Their Data 
+Sellers 
+● Manage Offers containing vehicle details (VIN, make, model, year, price, 
+location, condition) 
+● Can only search and view their own offers 
+Buyers 
+● Create Purchases for offers they buy (purchase ID, offer details, buyer 
+info, purchase date, status) 
+● Can search available offers and their own purchase history 
+Carriers 
+● Handle Transport requests for moving vehicles (transport ID, 
+pickup/delivery locations, carrier info, vehicle details, status, dates) 
+● Can search transport assignments and related vehicle information 
+Agents 
+● Call center representatives helping all user types 
+● Need access to search across ALL objects (offers, purchases, transports) 
+to assist customers 
+● Must respect data access permissions based on context 
+Cross-Entity Relationships 
+● Buyer and Carrier should be able to search on Offers they’re assigned 
+with.  
+● Purchases reference specific Offers 
+● Transports are created for purchased vehicles 
+● Agents need to search across all entities (e.g., find all transports for a 
+specific offer, find purchases by VIN) 
+Technical Requirements 
+1. Setup Enterprise Microservices Architecture 
+Build the following services with basic CRUD operations: 
+Offer Service 
+● Manage vehicle offers (create, update, get, list) 
+● Sample fields: Offer Id, Seller Id, VIN, Make, Model, Year, Offer Amount, 
+Location details, Condition details, Status 
+Purchase Service 
+● Handle purchase transactions 
+● Sample fields: Purchase Id, Buyer Id, Offer Id, Purchase Date, Amount, 
+Status, Buyer Details 
+Transport Service 
+● Manage vehicle transportation 
+● Sample fields: Transport ID, Carrier ID, Purchase ID, Pickup location 
+details, Delivery location details, Schedule date, Status 
+Search Service 
+● Centralized search API serving all user types 
+● Must aggregate and index data from all other services 
+● Provide unified search interface with role-based filtering 
+Basic UI Interface 
+● Simple web interface for testing search functionality 
+● User type selector (Seller/Buyer/Carrier/Agent) 
+● Account ID Selector 
+● Search input with results display 
+● No authentication or complex styling required, focus on functionality 
+● API should take Account ID, User ID etc... as an input instead of complex 
+implementation within Access Token. These parameters should be used for 
+role-based authentication and data filtering.  
+2. Data Replication and Integration 
+● You can’t use the primary database you use to store entity details. There 
+should be a separate database for search functionality.  
+● Design event-based synchronization to keep search index updated 
+● Implement real-time data sync when records are created/updated in 
+source services 
+● Ensure data consistency without impacting source system performance 
+● Handle eventual consistency scenarios 
+3. Entity Indexing and Schema Design 
+● Create unified search schema supporting all entity types 
+● Enable cross-entity searching (e.g., search Offers by Carrier name, find 
+Transports by VIN) 
+● Design flexible schema for future entity additions 
+● Implement proper data mapping and transformation 
+4. Security and Access Control 
+Implement role-based access control: 
+● Sellers: Only their own offers 
+● Buyers: Available offers + their purchases 
+● Carriers: Their transport assignments + related vehicle data 
+● Agents: All data with appropriate context filtering 
+● Prevent data leakage between user roles 
+● Implement field-level permissions where needed 
+5. Search Experience and Relevance 
+Implement intelligent search features: 
+● Autocomplete: Suggest completions as user types 
+● Typo Tolerance: Handle misspellings gracefully 
+● Synonym Handling: Recognize similar terms (e.g., "car" = "vehicle") 
+● Entity Detection: Auto-detect VINs, IDs, phone numbers, etc. 
+● Contextual Ranking: Prioritize results based on user type, role, recently 
+created entity, open entity etc.. 
+● Multi-field Search: Search across multiple entity attributes 
+simultaneously 
+6. Performance and Scalability 
+● Sub-second search response times 
+● Support for high-volume concurrent searches 
+● Efficient indexing for millions of records 
+● Both real-time and batch indexing capabilities 
+● Proper caching strategies 
+● Minimim 10 million records are needed  
+● You need to build automation scripts on microservice APIs, we will test it 
+while automation running to test how your indexing in the database is 
+optimized. 
+7. Load Testing & Automations 
+● Prepare automation scripts to create records across various entities. 
+● All data must be loaded into the database strictly through APIs (no 
+direct DB inserts). 
+● Be ready to demonstrate performance testing scripts for different 
+entities when requested. 
+● Test data should resemble real-world data. This approach will help 
+accurately validate system performance and demonstrate search 
+capabilities under realistic conditions. 
+○ Avoid inserting duplicate or identical records. 
+○ Use randomized, realistic values based on entity properties. 
+8. Deployment 
+● The entire setup must be deployable using Docker Desktop. 
+● During reviews, the solution will not be run directly from a local IDE. 
+● All required artifacts—Dockerfiles, Kubernetes manifests, deployment 
+file and related resources—must be committed to the repository. 
+● Keep the README.md up to date with clear instructions for setup, 
+deployment, and verification. 
+Evaluation Criteria 
+Your solution will be evaluated on: 
+1. Completeness : How many requirements were successfully implemented 
+2. Architecture: Quality of microservices design and inter-service 
+communication 
+3. Search Intelligence: Implementation of smart search features 
+(autocomplete, typo tolerance, etc.) 
+4. Security: Proper role-based access control implementation 
+5. Code Quality: Clean, maintainable code with proper documentation 
+6. API Documentation 
+7. Automation & Performance testing scripts.  
